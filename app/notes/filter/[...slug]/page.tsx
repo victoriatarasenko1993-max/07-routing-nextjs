@@ -1,6 +1,7 @@
 import { HydrationBoundary, QueryClient, dehydrate } from '@tanstack/react-query';
 import NotesClient from './Notes.client';
 import { fetchNotes } from '@/lib/api';
+import type { ComponentType } from 'react';
 import type { NoteTag } from '@/types/note';
 
 const allowedTags: NoteTag[] = ['Todo', 'Work', 'Personal', 'Meeting', 'Shopping'];
@@ -27,9 +28,11 @@ export default async function NotesPage({ params }: NotesPageProps) {
     queryFn: () => fetchNotes({ page: 1, search: '', tag }),
   });
 
+  const NotesClientComponent = NotesClient as ComponentType<{ tag?: NoteTag }>;
+
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <NotesClient tag={tag} />
+      <NotesClientComponent tag={tag} />
     </HydrationBoundary>
   );
 }
