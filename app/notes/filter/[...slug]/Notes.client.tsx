@@ -1,78 +1,84 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { fetchNotes } from '@/lib/api';
+import type { NoteTag } from '@/types/note';
 import SearchBox from '@/components/SearchBox/SearchBox';
-import NoteList from '@/components/NoteList/NoteList';
 import Pagination from '@/components/Pagination/Pagination';
+import NoteList from '@/components/NoteList/NoteList';
 import NoteForm from '@/components/NoteForm/NoteForm';
 import Modal from '@/components/Modal/Modal';
 import css from './NotesPage.module.css';
 
-export default function NotesClient() {
+interface NotesClientProps {
+  tag?: NoteTag;
+}
+
+export default function NotesClient({ tag }: NotesClientProps) {
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
+    const timeoutId = setTimeout(() => {
       setDebouncedSearch(search);
+      setPage(1);
     }, 500);
 
     return () => {
-      window.clearTimeout(timeoutId);
+      clearTimeout(timeoutId);
     };
   }, [search]);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['notes', debouncedSearch, page],
-    queryFn: () => fetchNotes({ search: debouncedSearch, page }),
-    refetchOnMount: false,
-    placeholderData: keepPreviousData,
+    queryKey: ['notes', page, debouncedSearch, tag],
+    queryFn: () =>
+      fetchNotes({
+        page,
+        search: debouncedSearch,
+        tag,
+      }),
   });
 
-  const handleSearchChange = (value: string) => {
-    setSearch(value);
-    setPage(1);
+  const handleOpenModal = () => {
+    setIsModalOpen(true);
   };
 
-  if (isLoading) {
-    return <p>Loading, please wait...</p>;
-  }
-
-  if (isError) {
-    return <p>Something went wrong.</p>;
-  }
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+  };
 
   return (
     <main className={css.app}>
       <div className={css.toolbar}>
-        <SearchBox value={search} onChange={handleSearchChange} />
+        <SearchBox value={search} onChange={setSearch} />
 
-        <button
-          type="button"
-          className={css.button}
-          onClick={() => setIsModalOpen(true)}
-        >
+        {data && data.totalPages > 1 && (
+          <Pagination
+            page={page}
+            totalPages={data.totalPages}
+            onPageChange={setPage}
+          />
+        )}
+
+        <button type="button" className={css.button} onClick={handleOpenModal}>
           Create note +
         </button>
       </div>
 
+      {isLoading && <p>Loading notes...</p>}
+
+      {isError && <p>Something went wrong.</p>}
+
       {data && data.notes.length > 0 && <NoteList notes={data.notes} />}
 
-      {data && data.totalPages > 1 && (
-        <Pagination
-          page={page}
-          totalPages={data.totalPages}
-          onPageChange={setPage}
-        />
-      )}
+      {data && data.notes.length === 0 && <p>No notes found.</p>}
 
       {isModalOpen && (
-        <Modal onClose={() => setIsModalOpen(false)}>
-          <NoteForm onClose={() => setIsModalOpen(false)} />
+        <Modal onClose={handleCloseModal}>
+          <NoteForm onClose={handleCloseModal} />
         </Modal>
       )}
     </main>
