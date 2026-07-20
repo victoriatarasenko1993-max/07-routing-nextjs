@@ -1,10 +1,10 @@
 import axios from 'axios';
-import type { CreateNotePayload, Note } from '@/types/note';
-
-export interface FetchNotesResponse {
-  notes: Note[];
-  totalPages: number;
-}
+import type {
+  CreateNoteData,
+  FetchNotesResponse,
+  Note,
+  NoteTag,
+} from '@/types/note';
 
 const api = axios.create({
   baseURL: 'https://notehub-public.goit.study/api',
@@ -13,33 +13,52 @@ const api = axios.create({
   },
 });
 
-export async function fetchNotes(
-  search = '',
-  page = 1,
-  perPage = 12
-): Promise<FetchNotesResponse> {
-  const response = await api.get<FetchNotesResponse>('/notes', {
-    params: {
-      search,
-      page,
-      perPage,
-    },
-  });
+interface FetchNotesParams {
+  page?: number;
+  perPage?: number;
+  search?: string;
+  tag?: NoteTag;
+}
 
-  return response.data;
+export async function fetchNotes({
+  page = 1,
+  perPage = 12,
+  search = '',
+  tag,
+}: FetchNotesParams): Promise<FetchNotesResponse> {
+  const params: {
+    page: number;
+    perPage: number;
+    search?: string;
+    tag?: NoteTag;
+  } = {
+    page,
+    perPage,
+  };
+
+  if (search.trim()) {
+    params.search = search.trim();
+  }
+
+  if (tag) {
+    params.tag = tag;
+  }
+
+  const { data } = await api.get<FetchNotesResponse>('/notes', { params });
+  return data;
 }
 
 export async function fetchNoteById(id: string): Promise<Note> {
-  const response = await api.get<Note>(`/notes/${id}`);
-  return response.data;
+  const { data } = await api.get<Note>(`/notes/${id}`);
+  return data;
 }
 
-export async function createNote(note: CreateNotePayload): Promise<Note> {
-  const response = await api.post<Note>('/notes', note);
-  return response.data;
+export async function createNote(note: CreateNoteData): Promise<Note> {
+  const { data } = await api.post<Note>('/notes', note);
+  return data;
 }
 
 export async function deleteNote(id: string): Promise<Note> {
-  const response = await api.delete<Note>(`/notes/${id}`);
-  return response.data;
+  const { data } = await api.delete<Note>(`/notes/${id}`);
+  return data;
 }

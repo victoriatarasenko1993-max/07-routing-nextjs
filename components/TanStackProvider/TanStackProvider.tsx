@@ -8,11 +8,7 @@ interface TanStackProviderProps {
 }
 
 export default function TanStackProvider({ children }: TanStackProviderProps) {
-  const [queryClient] = useState(() => new QueryClient());
+  const [client] = useState(() => new QueryClient());
 
-  return (
-    <QueryClientProvider client={queryClient}>
-      {children}
-    </QueryClientProvider>
-  );
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }

@@ -1,8 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import type { MouseEvent, ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
 import css from './Modal.module.css';
 
 interface ModalProps {
@@ -12,38 +10,35 @@ interface ModalProps {
 
 export default function Modal({ children, onClose }: ModalProps) {
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
+    const handleEsc = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
       }
     };
 
-    const previousOverflow = document.body.style.overflow;
-
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleEsc);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleEsc);
     };
   }, [onClose]);
 
-  const handleBackdropClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
-      onClose();
-    }
+  const handleBackdropClick = () => {
+    onClose();
   };
 
-  return createPortal(
-    <div
-      className={css.backdrop}
-      role="dialog"
-      aria-modal="true"
-      onClick={handleBackdropClick}
-    >
-      <div className={css.modal}>{children}</div>
-    </div>,
-    document.body
+  const handleModalClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+  };
+
+  return (
+    <div className={css.backdrop} onClick={handleBackdropClick}>
+      <div className={css.modal} onClick={handleModalClick}>
+        <button type="button" className={css.closeButton} onClick={onClose}>
+          ×
+        </button>
+        {children}
+      </div>
+    </div>
   );
 }
